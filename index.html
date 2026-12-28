@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScholarPath</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f4f6fb; color: #172033; }
+  header { background: #1e3a8a; color: #fff; padding: 32px 20px; border-bottom: 6px solid #f59e0b; }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  h1 { font-family: Georgia, serif; margin: 0; }
+  main { padding: 20px; }
+  label { display: block; margin-bottom: 12px; }
+  input, select { display: block; width: 100%; box-sizing: border-box; font: inherit; padding: 8px; }
+  button { font: inherit; background: #1e3a8a; color: #fff; border: 0; padding: 12px 20px; cursor: pointer; }
+  article { background: #fff; border-left: 6px solid #9ca3af; padding: 14px 16px; margin-top: 14px; }
+  article.yes { border-color: #15803d; }
+  h2 { font-size: 1.15rem; margin: 0 0 6px; }
+  p { margin: 6px 0; }
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>ScholarPath</h1><p>Find scholarships you may be eligible for.</p></div></header>
+<main class="wrap">
+  <p><strong>Demo data:</strong> names starting with “Sample” are made up. Always confirm real ones on the official site.</p>
+  <label>Course
+    <select id="course"><option>B.E.</option><option>B.Tech</option><option>diploma</option><option>degree</option><option>masters</option></select>
+  </label>
+  <label>Where will you study?
+    <select id="study"><option>India</option><option>Abroad</option></select>
+  </label>
+  <label>Gender <select id="gender"><option>Female</option><option>Male</option><option>Other</option></select></label>
+  <label>Your year
+    <select id="year"><option>1st year</option><option>2nd year (lateral entry)</option><option>Other year</option></select>
+  </label>
+  <label>Last exam marks (%) <input type="number" id="marks" min="0" max="100"></label>
+  <label>Family income per year (₹) <input type="number" id="income" min="0"></label>
+  <label>Category
+    <select id="category"><option>General</option><option>OBC</option><option>SC</option><option>ST</option></select>
+  </label>
+  <button id="check">Check scholarships</button>
+  <div id="results" aria-live="polite"></div>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+
+  // the rules are checked by code, never guessed
+  function problems(s, student) {
+    const list = [];
+    const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
+    if (s.last_date < today) list.push("Applications closed on " + s.last_date);
+    if (s.study !== student.study) list.push("Only for study " + (s.study === "India" ? "in India" : "abroad"));
+    if (s.girls_only && student.gender !== "Female") list.push("Only for girl students");
+    if (s.first_year_only && student.year === "Other year") list.push("Only for 1st year or lateral entry");
+    if (!s.courses.includes(student.course)) list.push("Not for your course");
+    if (student.marks < s.min_marks) list.push(`Needs at least ${s.min_marks}% marks`);
+    if (student.income > s.max_income) list.push(`Family income must be ₹${s.max_income} or less`);
+    if (s.categories.length && !s.categories.includes(student.category)) list.push("Only for " + s.categories.join(", "));
+    return list;
+  }
+
+  function add(parent, tag, text) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    parent.append(el);
+    return el;
+  }
+
+  byId("check").addEventListener("click", async () => {
+    const results = byId("results");
+    results.replaceChildren();
+    if (!byId("marks").value || !byId("income").value) {
+      add(results, "p", "Please enter your marks and family income.");
+      return;
+    }
+    const student = {
+      course: byId("course").value,
+      marks: Number(byId("marks").value),
+      income: Number(byId("income").value),
+      category: byId("category").value,
+      study: byId("study").value,
+      gender: byId("gender").value,
+      year: byId("year").value
+    };
+    try {
+      const scholarships = await (await fetch("scholarships.json")).json();
+      for (const s of scholarships) {
+        const issues = problems(s, student);
+        const card = add(results, "article", "");
+        if (!issues.length) card.className = "yes";
+        add(card, "h2", s.name);
+        if (issues.length) {
+          add(card, "p", "Not a match: " + issues.join(". "));
+        } else {
+          add(card, "p", "You may be eligible. Apply by " + s.last_date);
+          add(card, "p", "Documents: " + s.documents.join(", "));
+        }
+        if (s.note) add(card, "p", s.note);
+        if (s.official_link) {
+          const link = add(card, "a", "Official portal");
+          link.href = s.official_link;
+          link.target = "_blank";
+        }
+      }
+    } catch {
+      add(results, "p", "Could not load scholarships.json. Open this page with Live Server and check the file for comma mistakes.");
+    }
+  });
+</script>
+</body>
+</html>

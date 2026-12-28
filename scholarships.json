@@ -1,0 +1,125 @@
+[
+  {
+    "name": "AICTE Pragati Scholarship (girls)",
+    "study": "India",
+    "courses": [
+      "B.E.",
+      "B.Tech",
+      "diploma"
+    ],
+    "min_marks": 0,
+    "max_income": 800000,
+    "categories": [],
+    "girls_only": true,
+    "first_year_only": true,
+    "documents": [
+      "Income certificate",
+      "Check the portal for the full list"
+    ],
+    "last_date": "2026-12-31",
+    "official_link": "https://scholarships.gov.in",
+    "note": "Checked 28 Dec 2026 on unofficial pages only. They disagree on the last date (30 Nov or 31 Dec). Confirm on the official portal."
+  },
+  {
+    "name": "Sample Merit Award",
+    "courses": [
+      "degree",
+      "B.E.",
+      "B.Tech"
+    ],
+    "min_marks": 80,
+    "max_income": 800000,
+    "categories": [],
+    "documents": [
+      "Marks card",
+      "Income certificate"
+    ],
+    "last_date": "2027-02-15",
+    "official_link": "",
+    "study": "India"
+  },
+  {
+    "name": "Sample Income Support Grant",
+    "courses": [
+      "diploma",
+      "degree",
+      "B.E.",
+      "B.Tech"
+    ],
+    "min_marks": 60,
+    "max_income": 250000,
+    "categories": [],
+    "documents": [
+      "Income certificate",
+      "Bonafide certificate"
+    ],
+    "last_date": "2027-03-01",
+    "official_link": "",
+    "study": "India"
+  },
+  {
+    "name": "Sample Category Scholarship",
+    "courses": [
+      "diploma",
+      "B.E.",
+      "B.Tech"
+    ],
+    "min_marks": 50,
+    "max_income": 500000,
+    "categories": [
+      "SC",
+      "ST",
+      "OBC"
+    ],
+    "documents": [
+      "Caste certificate",
+      "Income certificate",
+      "Marks card"
+    ],
+    "last_date": "2026-12-15",
+    "official_link": "",
+    "study": "India"
+  },
+  {
+    "name": "Sample Study Abroad Merit Award",
+    "study": "Abroad",
+    "courses": [
+      "B.E.",
+      "B.Tech",
+      "degree",
+      "masters"
+    ],
+    "min_marks": 75,
+    "max_income": 1500000,
+    "categories": [],
+    "documents": [
+      "Admission letter",
+      "Passport",
+      "Marks card",
+      "English test score"
+    ],
+    "last_date": "2027-03-31",
+    "official_link": ""
+  },
+  {
+    "name": "Sample Overseas Support Scholarship",
+    "study": "Abroad",
+    "courses": [
+      "masters"
+    ],
+    "min_marks": 60,
+    "max_income": 800000,
+    "categories": [
+      "SC",
+      "ST"
+    ],
+    "documents": [
+      "Admission letter",
+      "Passport",
+      "Caste certificate",
+      "Income certificate"
+    ],
+    "last_date": "2027-02-28",
+    "official_link": ""
+  }
+]
