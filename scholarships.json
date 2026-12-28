@@ -1,125 +1,172 @@
 [
   {
-    "name": "AICTE Pragati Scholarship (girls)",
+    "name": "AICTE Pragati Scholarship",
     "study": "India",
-    "courses": [
-      "B.E.",
-      "B.Tech",
-      "diploma"
-    ],
-    "min_marks": 0,
-    "max_income": 800000,
-    "categories": [],
+    "courses": ["B.E.", "B.Tech", "degree", "diploma"],
     "girls_only": true,
-    "first_year_only": true,
-    "documents": [
-      "Income certificate",
-      "Check the portal for the full list"
-    ],
+    "status": "open",
     "last_date": "2026-12-31",
-    "official_link": "https://scholarships.gov.in",
-    "note": "Checked 28 Dec 2026 on unofficial pages only. They disagree on the last date (30 Nov or 31 Dec). Confirm on the official portal."
+    "official_link": "https://www.aicte.gov.in/schemes/students-development-schemes/Pragati/General-Instructions",
+    "source_pages": [
+      {
+        "title": "AICTE Pragati scheme page",
+        "url": "https://www.aicte.gov.in/schemes/students-development-schemes/Pragati/General-Instructions"
+      },
+      {
+        "title": "NSP schemes and 2026-27 application dates",
+        "url": "https://scholarships.gov.in/All-Scholarships"
+      }
+    ],
+    "checked_date": "2026-12-28",
+    "note": "Also requires: confirm the current scheme-specific conditions in the official AICTE/NSP specifications before deciding. The AICTE summary confirms a scholarship for meritorious girls entering degree or diploma courses at AICTE-approved technical institutions, but the summary page does not state all admission-year, income, or other conditions. The NSP listing shows applications open through 2026-12-31."
   },
   {
-    "name": "Sample Merit Award",
-    "courses": [
-      "degree",
-      "B.E.",
-      "B.Tech"
+    "name": "AICTE Saksham Scholarship",
+    "study": "India",
+    "courses": ["B.E.", "B.Tech", "degree", "diploma"],
+    "status": "open",
+    "last_date": "2026-12-31",
+    "official_link": "https://www.aicte.gov.in/schemes/students-development-schemes/Saksham/General-Instructions",
+    "source_pages": [
+      {
+        "title": "AICTE Saksham scheme page",
+        "url": "https://www.aicte.gov.in/schemes/students-development-schemes/Saksham/General-Instructions"
+      },
+      {
+        "title": "NSP schemes and 2026-27 application dates",
+        "url": "https://scholarships.gov.in/All-Scholarships"
+      }
     ],
-    "min_marks": 80,
-    "max_income": 800000,
-    "categories": [],
-    "documents": [
-      "Marks card",
-      "Income certificate"
-    ],
-    "last_date": "2027-02-15",
-    "official_link": "",
-    "study": "India"
+    "checked_date": "2026-12-28",
+    "note": "Also requires: be a differently abled student and confirm the current scheme-specific disability threshold, income, admission-year, and other conditions in the official AICTE/NSP specifications before deciding. The AICTE summary describes degree or diploma study at an AICTE-approved technical institution but does not state all conditions. The NSP listing shows applications open through 2026-12-31."
   },
   {
-    "name": "Sample Income Support Grant",
-    "courses": [
-      "diploma",
-      "degree",
-      "B.E.",
-      "B.Tech"
+    "name": "PM-USP Central Sector Scheme of Scholarship for College and University Students (CSSS)",
+    "status": "open",
+    "last_date": "2026-12-31",
+    "official_link": "https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_07022024_updated.pdf",
+    "source_pages": [
+      {
+        "title": "NSP CSSS listing and 2026-27 application dates",
+        "url": "https://scholarships.gov.in/All-Scholarships"
+      },
+      {
+        "title": "CSSS scheme specifications",
+        "url": "https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_07022024_updated.pdf"
+      },
+      {
+        "title": "CSSS FAQ",
+        "url": "https://scholarships.gov.in/public/schemeGuidelines/FAQ_DOHE_CSSS.pdf"
+      }
     ],
-    "min_marks": 60,
+    "checked_date": "2026-12-28",
+    "note": "Also requires: consult the linked official specifications and FAQ for the scheme's course, merit, income, renewal, and other eligibility conditions before deciding. The official NSP listing shows applications open through 2026-12-31; the PDF text was not readable in this research session, so no detailed eligibility rules are encoded here."
+  },
+  {
+    "name": "HDFC Bank Parivartan ECSS Undergraduate Scholarship (2026-27)",
+    "study": "India",
+    "courses": ["B.E.", "B.Tech", "degree"],
+    "min_marks": 55,
     "max_income": 250000,
-    "categories": [],
-    "documents": [
-      "Income certificate",
-      "Bonafide certificate"
-    ],
-    "last_date": "2027-03-01",
-    "official_link": "",
-    "study": "India"
-  },
-  {
-    "name": "Sample Category Scholarship",
-    "courses": [
-      "diploma",
-      "B.E.",
-      "B.Tech"
-    ],
-    "min_marks": 50,
-    "max_income": 500000,
-    "categories": [
-      "SC",
-      "ST",
-      "OBC"
-    ],
-    "documents": [
-      "Caste certificate",
-      "Income certificate",
-      "Marks card"
-    ],
+    "award_summary": "₹30,000 for general undergraduate courses; ₹50,000 for professional undergraduate courses.",
+    "status": "closed",
     "last_date": "2026-12-15",
-    "official_link": "",
-    "study": "India"
+    "official_link": "https://www.parivartanecss.com/",
+    "source_pages": [
+      {
+        "title": "Parivartan ECSS programme page (2026-27)",
+        "url": "https://www.parivartanecss.com/"
+      }
+    ],
+    "checked_date": "2026-12-28",
+    "note": "Also requires: be an Indian national and be enrolled in a recognised college or university in India. The 55% threshold is for the previous qualifying examination, so confirm that the form's last-exam mark is the same examination. The page says preference is given to applicants whose personal or family crisis within the past three years puts continued study at risk; this is a preference, not an additional pass/fail condition. Source caveat: the page says it is independently managed and operated by Buddy4Study and HDFC Bank is only the funding partner, without control over its content; HDFC's own CSR page could not be opened. The undergraduate document section refers to marksheets from 2024-25 and admission proof from 2025-26 while describing a 2026-27 programme, so current document years are not confirmed."
   },
   {
-    "name": "Sample Study Abroad Merit Award",
-    "study": "Abroad",
-    "courses": [
-      "B.E.",
-      "B.Tech",
-      "degree",
-      "masters"
+    "name": "Reliance Foundation Undergraduate Scholarship",
+    "study": "India",
+    "courses": ["B.E.", "B.Tech", "degree"],
+    "first_year_only": true,
+    "max_income_exclusive": 1500000,
+    "status": "closed",
+    "last_date": "date not announced",
+    "official_link": "https://scholarships.reliancefoundation.org/UG_Scholarship.aspx",
+    "source_pages": [
+      {
+        "title": "Reliance Foundation Undergraduate Scholarships",
+        "url": "https://scholarships.reliancefoundation.org/UG_Scholarship.aspx"
+      }
     ],
-    "min_marks": 75,
-    "max_income": 1500000,
-    "categories": [],
-    "documents": [
-      "Admission letter",
-      "Passport",
-      "Marks card",
-      "English test score"
-    ],
-    "last_date": "2027-03-31",
-    "official_link": ""
+    "checked_date": "2026-12-28",
+    "note": "Also requires: be a resident Indian citizen; have at least 60% in Standard 12; be enrolled in a regular full-time first-year undergraduate degree course in academic year 2026-27; complete the mandatory aptitude test; and meet the exclusions on the official page (including students in year 2 or higher, non-regular study, a diploma after Standard 10, and 2-year or 6-year undergraduate courses). The family-income limit is under ₹15 lakh, not ₹15 lakh or less. Applications for 2026-27 are closed; the page gives no next-cycle date. The form's marks field is not specifically a Standard 12 marks field, so that criterion needs manual confirmation."
   },
   {
-    "name": "Sample Overseas Support Scholarship",
+    "name": "Karnataka SSP Post-Matric Scholarships (department-specific schemes)",
+    "status": "varies",
+    "last_date": "date not announced",
+    "official_link": "https://ssp.karnataka.gov.in/ssp_post_home/",
+    "source_pages": [
+      {
+        "title": "Karnataka SSP Post-Matric portal",
+        "url": "https://ssp.karnataka.gov.in/ssp_post_home/"
+      }
+    ],
+    "checked_date": "2026-12-28",
+    "note": "Also requires: choose the specific department and named scheme, then check its own eligibility, documents, and current deadline. The official portal lists multiple different schemes and department-specific dates, so it does not provide one shared course, income, category, or deadline rule for this umbrella entry."
+  },
+  {
+    "name": "J. N. Tata Endowment Loan Scholarship",
     "study": "Abroad",
-    "courses": [
-      "masters"
+    "award_type": "Loan scholarship",
+    "status": "closed",
+    "last_date": "2026-03-29",
+    "official_link": "https://jntataendowment.org/eligibility-criteria/",
+    "source_pages": [
+      {
+        "title": "J. N. Tata Endowment eligibility criteria",
+        "url": "https://jntataendowment.org/eligibility-criteria/"
+      },
+      {
+        "title": "J. N. Tata Endowment program and 2026 application dates",
+        "url": "https://jntataendowment.org/"
+      }
     ],
-    "min_marks": 60,
-    "max_income": 800000,
-    "categories": [
-      "SC",
-      "ST"
+    "checked_date": "2026-12-28",
+    "note": "Also requires: be an Indian citizen, be no older than 45 on 2026-06-30, and have an undergraduate degree from a recognised Indian university with at least 60% average marks in undergraduate or postgraduate studies. The award supports overseas graduate programs (Master's, Ph.D., and post-doctoral fellowships), not undergraduate study, study in India, or distance/online study; additional course-status conditions apply on the official page. This is a loan scholarship, not a grant. The Fall 2026-Spring 2027 application window ended 2026-03-29; a next-cycle date is not announced."
+  },
+  {
+    "name": "Chevening Scholarship",
+    "study": "Abroad",
+    "courses": ["masters"],
+    "status": "closed",
+    "last_date": "date not announced",
+    "official_link": "https://www.chevening.org/resource-hub/guidance/eligibility/",
+    "source_pages": [
+      {
+        "title": "Chevening eligibility criteria",
+        "url": "https://www.chevening.org/resource-hub/guidance/eligibility/"
+      },
+      {
+        "title": "Chevening 2026 application timeline",
+        "url": "https://www.chevening.org/scholarships/application-timeline/"
+      }
     ],
-    "documents": [
-      "Admission letter",
-      "Passport",
-      "Caste certificate",
-      "Income certificate"
+    "checked_date": "2026-12-28",
+    "note": "Also requires: be a citizen of an eligible country or territory (and meet any award-specific residency rule); commit to return to the country of award for at least two years; have at least 2,800 hours of work experience after undergraduate study; hold an undergraduate degree qualifying for a UK Master's and have completed it at least two years before the country-specific application deadline; apply to three eligible UK courses; and obtain an unconditional offer from at least one by the offer deadline. The eligibility page lists additional exclusions. The 2026 application round closed in October 2026; the exact closing day is country-specific and is not stated on the timeline page. The next application date is not announced."
+  },
+  {
+    "name": "Commonwealth Master's Scholarship",
+    "study": "Abroad",
+    "courses": ["masters"],
+    "status": "closed",
+    "last_date": "date not announced",
+    "official_link": "https://cscuk.fcdo.gov.uk/scholarships/commonwealth-masters-scholarships/",
+    "source_pages": [
+      {
+        "title": "Commonwealth Master's Scholarships",
+        "url": "https://cscuk.fcdo.gov.uk/scholarships/commonwealth-masters-scholarships/"
+      }
     ],
-    "last_date": "2027-02-28",
-    "official_link": ""
+    "checked_date": "2026-12-28",
+    "note": "Also requires: be a citizen or refugee of, and permanently resident in, an eligible Commonwealth country (India is listed); be ready to start in the UK by September 2027; hold a first degree at least at upper second-class (2:1), or a lower second-class degree plus a relevant postgraduate qualification; be unable to afford UK study; provide the required documents; apply through an approved nominator (not directly to CSC); and return home after the award. The CSC normally does not fund a second Master's and excludes applicants who already studied for a Master's at a UK institution or received a Commonwealth Master's Scholarship. The 2027/28 round is closed. The page gives the closing time and 'Tuesday 20 October' but omits the year, so no exact ISO deadline is recorded; nominators may also set earlier dates or criteria."
   }
 ]

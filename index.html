@@ -1,111 +1,201 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ScholarPath</title>
-<style>
-  body { margin: 0; font-family: system-ui, sans-serif; background: #f4f6fb; color: #172033; }
-  header { background: #1e3a8a; color: #fff; padding: 32px 20px; border-bottom: 6px solid #f59e0b; }
-  .wrap { max-width: 640px; margin: 0 auto; }
-  h1 { font-family: Georgia, serif; margin: 0; }
-  main { padding: 20px; }
-  label { display: block; margin-bottom: 12px; }
-  input, select { display: block; width: 100%; box-sizing: border-box; font: inherit; padding: 8px; }
-  button { font: inherit; background: #1e3a8a; color: #fff; border: 0; padding: 12px 20px; cursor: pointer; }
-  article { background: #fff; border-left: 6px solid #9ca3af; padding: 14px 16px; margin-top: 14px; }
-  article.yes { border-color: #15803d; }
-  h2 { font-size: 1.15rem; margin: 0 0 6px; }
-  p { margin: 6px 0; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123f35">
+  <title>ScholarPath — Find scholarships</title>
+  <link rel="stylesheet" href="assistant.css">
 </head>
 <body>
-<header><div class="wrap"><h1>ScholarPath</h1><p>Find scholarships you may be eligible for.</p></div></header>
-<main class="wrap">
-  <p><strong>Demo data:</strong> names starting with “Sample” are made up. Always confirm real ones on the official site.</p>
-  <label>Course
-    <select id="course"><option>B.E.</option><option>B.Tech</option><option>diploma</option><option>degree</option><option>masters</option></select>
-  </label>
-  <label>Where will you study?
-    <select id="study"><option>India</option><option>Abroad</option></select>
-  </label>
-  <label>Gender <select id="gender"><option>Female</option><option>Male</option><option>Other</option></select></label>
-  <label>Your year
-    <select id="year"><option>1st year</option><option>2nd year (lateral entry)</option><option>Other year</option></select>
-  </label>
-  <label>Last exam marks (%) <input type="number" id="marks" min="0" max="100"></label>
-  <label>Family income per year (₹) <input type="number" id="income" min="0"></label>
-  <label>Category
-    <select id="category"><option>General</option><option>OBC</option><option>SC</option><option>ST</option></select>
-  </label>
-  <button id="check">Check scholarships</button>
-  <div id="results" aria-live="polite"></div>
-</main>
-<script>
-  const byId = id => document.getElementById(id);
+  <header id="site-header" class="site-header">
+    <div class="site-header-inner">
+      <div>
+        <p class="brand-kicker">Your next step starts here</p>
+        <h1>ScholarPath</h1>
+      </div>
+      <p class="header-promise">Clear scholarship details. A simple eligibility check.</p>
+    </div>
+  </header>
 
-  // the rules are checked by code, never guessed
-  function problems(s, student) {
-    const list = [];
-    const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
-    if (s.last_date < today) list.push("Applications closed on " + s.last_date);
-    if (s.study !== student.study) list.push("Only for study " + (s.study === "India" ? "in India" : "abroad"));
-    if (s.girls_only && student.gender !== "Female") list.push("Only for girl students");
-    if (s.first_year_only && student.year === "Other year") list.push("Only for 1st year or lateral entry");
-    if (!s.courses.includes(student.course)) list.push("Not for your course");
-    if (student.marks < s.min_marks) list.push(`Needs at least ${s.min_marks}% marks`);
-    if (student.income > s.max_income) list.push(`Family income must be ₹${s.max_income} or less`);
-    if (s.categories.length && !s.categories.includes(student.category)) list.push("Only for " + s.categories.join(", "));
-    return list;
-  }
+  <main id="main-content" class="page-content">
+    <section class="welcome-card" aria-labelledby="welcome-heading">
+      <h2 id="welcome-heading">Find scholarships that fit your plans</h2>
+      <p>Answer a few questions to see scholarships you may be eligible for.</p>
+      <p class="important-note">This is only a guide, not an award decision. Check every detail on the official scholarship page before you apply.</p>
+    </section>
 
-  function add(parent, tag, text) {
-    const el = document.createElement(tag);
-    el.textContent = text;
-    parent.append(el);
-    return el;
-  }
+    <section class="form-card" aria-labelledby="form-heading">
+      <h2 id="form-heading">About you</h2>
+      <p id="step-count" class="step-count" role="status" aria-live="polite">Step 1 of 3: Your course and study place</p>
+      <progress id="step-progress" max="3" value="1" aria-label="Form progress"></progress>
 
-  byId("check").addEventListener("click", async () => {
-    const results = byId("results");
-    results.replaceChildren();
-    if (!byId("marks").value || !byId("income").value) {
-      add(results, "p", "Please enter your marks and family income.");
-      return;
-    }
-    const student = {
-      course: byId("course").value,
-      marks: Number(byId("marks").value),
-      income: Number(byId("income").value),
-      category: byId("category").value,
-      study: byId("study").value,
-      gender: byId("gender").value,
-      year: byId("year").value
-    };
-    try {
-      const scholarships = await (await fetch("scholarships.json")).json();
-      for (const s of scholarships) {
-        const issues = problems(s, student);
-        const card = add(results, "article", "");
-        if (!issues.length) card.className = "yes";
-        add(card, "h2", s.name);
-        if (issues.length) {
-          add(card, "p", "Not a match: " + issues.join(". "));
-        } else {
-          add(card, "p", "You may be eligible. Apply by " + s.last_date);
-          add(card, "p", "Documents: " + s.documents.join(", "));
-        }
-        if (s.note) add(card, "p", s.note);
-        if (s.official_link) {
-          const link = add(card, "a", "Official portal");
-          link.href = s.official_link;
-          link.target = "_blank";
-        }
-      }
-    } catch {
-      add(results, "p", "Could not load scholarships.json. Open this page with Live Server and check the file for comma mistakes.");
-    }
-  });
-</script>
+      <form id="student-form" novalidate>
+        <fieldset id="form-step-1" aria-labelledby="step-1-title">
+          <legend id="step-1-title">Your course and study place</legend>
+          <label for="course">What are you studying?</label>
+          <select id="course" required>
+            <option value="" selected disabled>Select your course</option>
+            <option>B.E.</option>
+            <option>B.Tech</option>
+            <option>diploma</option>
+            <option>degree</option>
+            <option>masters</option>
+          </select>
+
+          <label for="study">Where will you study?</label>
+          <select id="study" required>
+            <option value="" selected disabled>Select a place</option>
+            <option>India</option>
+            <option>Abroad</option>
+          </select>
+        </fieldset>
+
+        <fieldset id="form-step-2" aria-labelledby="step-2-title" hidden>
+          <legend id="step-2-title">Your study details</legend>
+          <label for="gender">Gender</label>
+          <select id="gender" required>
+            <option value="" selected disabled>Select an answer</option>
+            <option>Female</option>
+            <option>Male</option>
+            <option>Other</option>
+          </select>
+
+          <label for="year">What year are you in?</label>
+          <select id="year" required>
+            <option value="" selected disabled>Select a year</option>
+            <option>1st year</option>
+            <option>2nd year (lateral entry)</option>
+            <option>Other year</option>
+          </select>
+        </fieldset>
+
+        <fieldset id="form-step-3" aria-labelledby="step-3-title" hidden>
+          <legend id="step-3-title">Your marks and income</legend>
+          <label for="marks">Last exam marks (%)</label>
+          <input type="number" id="marks" min="0" max="100" required aria-describedby="marks-hint">
+          <p id="marks-hint" class="field-hint">Use a number from 0 to 100.</p>
+
+          <label for="income">Family income per year (₹)</label>
+          <input type="number" id="income" min="0" required aria-describedby="income-hint">
+          <p id="income-hint" class="field-hint">Use the total for one year, not one month.</p>
+
+          <label for="category">Category</label>
+          <select id="category" required>
+            <option value="" selected disabled>Select a category</option>
+            <option>General</option>
+            <option>OBC</option>
+            <option>SC</option>
+            <option>ST</option>
+          </select>
+        </fieldset>
+
+        <p id="step-error" class="form-error" role="alert" aria-live="assertive"></p>
+        <div class="form-navigation">
+          <button id="step-back" class="button-secondary" type="button" hidden>Back</button>
+          <button id="step-next" class="button-primary" type="button">Next</button>
+          <button id="check" class="button-primary" type="submit" hidden>Check scholarships</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="list-card" aria-labelledby="list-heading">
+      <div>
+        <h2 id="list-heading">Want to browse first?</h2>
+        <p>See the rules, documents, dates and official pages we have listed.</p>
+      </div>
+      <button id="list" class="button-secondary" type="button">List all scholarships</button>
+    </section>
+
+    <section class="results-area" aria-labelledby="results-heading">
+      <h2 id="results-heading">Scholarship results</h2>
+      <p>Useful results appear first. Closed scholarships and other results are grouped below.</p>
+      <div id="results" aria-live="polite" aria-relevant="additions text"></div>
+    </section>
+  </main>
+
+  <button id="assistant-open" class="assistant-open" type="button" aria-controls="assistant" aria-expanded="false" hidden>
+    <span class="desktop-open-label">Show AI chat</span>
+    <span class="mobile-open-label">Ask AI</span>
+  </button>
+
+  <aside id="assistant" class="assistant" data-view="setup" aria-labelledby="assistant-heading" aria-hidden="false">
+    <div id="assistant-resize" class="assistant-resize" role="separator" aria-orientation="vertical" aria-label="Resize chat panel" aria-valuemin="320" aria-valuemax="60%" aria-valuenow="430" aria-keyshortcuts="ArrowLeft ArrowRight Home End" tabindex="0" title="Drag or use arrow keys to resize. Double-click to reset."></div>
+    <div class="assistant-header">
+      <h2 id="assistant-heading">ScholarPath</h2>
+      <div class="assistant-header-actions">
+        <button id="chat-history-toggle" class="button-secondary assistant-header-button" type="button" aria-label="History" aria-expanded="false" hidden>History</button>
+        <button id="chat-history-new" class="button-secondary assistant-header-button" type="button" aria-label="New chat" title="New chat" hidden><span class="assistant-button-wide">New chat</span><span class="assistant-button-compact" aria-hidden="true">+</span></button>
+        <button id="assistant-settings" class="button-secondary assistant-settings" type="button" aria-label="AI settings" title="AI settings" hidden><span class="assistant-button-wide">AI settings</span><span class="assistant-button-compact" aria-hidden="true">⚙</span></button>
+        <button id="assistant-close" class="button-secondary assistant-close" type="button" aria-label="Close assistant" title="Close assistant"><span class="assistant-button-wide">Close</span><span class="assistant-button-compact" aria-hidden="true">×</span></button>
+      </div>
+    </div>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <section id="assistant-setup" class="assistant-setup" aria-labelledby="setup-heading" aria-hidden="false">
+        <h3 id="setup-heading">Set up AI chat</h3>
+        <p>An API key is a private code that lets an AI model answer. Add one in AI model settings. The scholarship form works without AI.</p>
+        <p id="assistant-status" class="assistant-status" role="status" aria-live="polite">Connecting the assistant…</p>
+        <button id="assistant-back-chat" class="button-secondary assistant-back-chat" type="button" hidden>Back to chat</button>
+        <div data-ns-slot="settings"></div>
+      </section>
+      <section id="assistant-chat-view" class="assistant-chat-view" aria-label="ScholarPath AI chat" aria-hidden="true" inert>
+        <p id="chat-history-status" class="chat-history-status" role="status" aria-live="polite" hidden></p>
+        <section id="chat-history-panel" class="chat-history-panel" aria-label="Saved chat history" hidden inert>
+          <div class="chat-history-controls">
+            <label class="chat-history-switch" for="chat-history-enabled">
+              <input id="chat-history-enabled" type="checkbox" role="switch">
+              <span>Save chat history</span>
+            </label>
+            <button id="chat-history-delete-current" class="button-secondary" type="button" hidden>Delete this chat</button>
+          </div>
+          <div id="chat-history-confirmation" class="chat-history-confirmation" role="status" aria-live="polite" hidden>
+            <p>Chats may include income and category. Don't use this on a shared computer.</p>
+            <button id="chat-history-confirmed" class="button-secondary" type="button">Got it</button>
+          </div>
+          <div id="chat-history-list-view" class="chat-history-list-view">
+            <div class="chat-history-panel-heading">
+              <h4>Saved chats</h4>
+              <button id="chat-history-delete-all" class="button-secondary" type="button">Delete all history</button>
+            </div>
+            <p id="chat-history-empty" class="chat-history-empty" hidden>No saved chats on this device.</p>
+            <ul id="chat-history-list" class="chat-history-list"></ul>
+          </div>
+          <section id="chat-history-transcript" class="chat-history-transcript" aria-labelledby="chat-history-title" aria-readonly="true" hidden inert>
+            <div class="chat-history-panel-heading">
+              <button id="chat-history-back" class="button-secondary" type="button">Back to history</button>
+              <button id="chat-history-current" class="button-secondary" type="button">Back to current chat</button>
+            </div>
+            <h4 id="chat-history-title"></h4>
+            <p id="chat-history-date" class="chat-history-date"></p>
+            <p class="chat-history-old-note">Past chat — scholarship details and deadlines may have changed. This does not update current results.</p>
+            <div id="chat-history-messages" class="chat-history-messages"></div>
+          </section>
+        </section>
+        <div id="chat-history-live" class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+        </div>
+      </section>
+      <div class="runtime-internals" hidden>
+        <div data-ns-slot="agents"></div>
+      </div>
+    </div>
+  </aside>
+
+  <dialog id="chat-history-confirm" class="chat-history-confirm" aria-labelledby="chat-history-confirm-title" aria-describedby="chat-history-confirm-message">
+    <h3 id="chat-history-confirm-title" tabindex="-1"></h3>
+    <p id="chat-history-confirm-message"></p>
+    <div class="chat-history-confirm-actions">
+      <button id="chat-history-confirm-cancel" class="button-secondary" type="button" autofocus>Cancel</button>
+      <button id="chat-history-confirm-keep" class="button-secondary" type="button" hidden></button>
+      <button id="chat-history-confirm-delete" class="chat-history-delete-button" type="button"></button>
+    </div>
+  </dialog>
+
+  <script type="module" src="scholarship-page.js"></script>
+  <script type="module" src="page-ui.js"></script>
+  <script type="module" src="assistant-layout.js"></script>
+  <script type="module" src="chat-history.js"></script>
+  <script type="module" src="site.js"></script>
 </body>
 </html>

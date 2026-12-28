@@ -1,0 +1,80 @@
+{
+  "brand": "ScholarPath Assistant",
+  "networks": [
+    {
+      "name": "scholarpath",
+      "front_man": "scholarpath_assistant",
+      "hocon": "./scholarpath.network.json",
+      "description": "Read listed scholarships and check student details against the site's criteria, flagging records that need manual review.",
+      "tags": [
+        "agentified-website",
+        "scholarships"
+      ],
+      "sample_queries": [
+        "List the scholarships, deadlines, documents and notes on this site.",
+        "Check scholarships for a B.E. student studying in India, Female, 1st year, with 80 marks, ₹400000 annual family income and General category.",
+        "I want to study abroad after my degree. What should I prepare?",
+        "Which listed scholarships include a note or warning?",
+        "Which scholarships need manual eligibility review?",
+        "What details do you need from me to check scholarships?",
+        "Can you submit a scholarship application for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "No partner sites; page-local read actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "scholarpath",
+    "front_man": "scholarpath_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1e3a8a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "scholarpath",
+        "front_man": "scholarpath_assistant",
+        "aliases": [
+          "scholarpath",
+          "scholarpath_assistant"
+        ],
+        "url": "scholarpath"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "check_eligibility",
+      "list_scholarships"
+    ]
+  }
+}

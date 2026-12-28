@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "scholarpath"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
