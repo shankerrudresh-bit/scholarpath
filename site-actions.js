@@ -42,15 +42,37 @@ const studentFields = {
 export function registerActions(actions) {
   actions.register({
     name: "check_eligibility",
-    description: "Check every listed scholarship after the student has supplied all seven required details. Pass those details exactly as given; do not infer missing values. The site's problems() function decides matches. Returns each scholarship, its result status, whether the student may be eligible, manual-review flag, reasons, and note. Read results only; this does not apply.",
-    effect: "read",
+    description: "Check the current values in the visible About you form. Call with an empty object after required details are filled and any converted monthly income is confirmed. It rereads the form so hand edits are used, runs the site's problems() rules, replaces the Scholarship results cards, and scrolls to them. Returns the results and their counts. It does not apply for scholarships.",
+    effect: "write",
     inputSchema: {
       type: "object",
-      properties: studentFields,
-      required: ["course", "study", "gender", "year", "marks", "income", "category"],
+      properties: {},
       additionalProperties: false,
     },
-    execute: args => App.page.checkEligibility(args),
+    execute: () => App.page.checkCurrentEligibility(),
+  });
+
+  actions.register({
+    name: "fill_student_details",
+    description: "Fill only the student fields explicitly supplied by the student in About you. Any subset is allowed; leave unstated fields out. Returns updated field names, all fields still missing, and whether a converted monthly income needs confirmation. Pair income with income_period: monthly or yearly; monthly amounts are multiplied by 12 and filled as annual income. Set confirm_income=true only after the student explicitly confirms the returned annual amount. Invalid input changes nothing.",
+    effect: "write",
+    inputSchema: {
+      type: "object",
+      properties: {
+        ...studentFields,
+        income_period: {
+          type: "string",
+          enum: ["monthly", "yearly"],
+          description: "Whether the supplied income amount is monthly or yearly, as explicitly stated by the student.",
+        },
+        confirm_income: {
+          type: "boolean",
+          description: "Set true only after the student explicitly confirms the annual amount returned for a monthly income.",
+        },
+      },
+      additionalProperties: false,
+    },
+    execute: args => App.page.fillStudentDetails(args),
   });
 
   actions.register({

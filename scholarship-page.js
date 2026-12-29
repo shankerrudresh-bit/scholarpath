@@ -3,9 +3,11 @@ const STUDY_LOCATIONS = ["India", "Abroad"];
 const GENDERS = ["Female", "Male", "Other"];
 const YEARS = ["1st year", "2nd year (lateral entry)", "Other year"];
 const CATEGORIES = ["General", "OBC", "SC", "ST"];
+const STUDENT_FIELDS = ["course", "study", "gender", "year", "marks", "income", "category"];
 const MANUAL_REVIEW_REASON = "Additional eligibility criteria need manual checking; see the scholarship note.";
 const DATE_VARIANCE_REASON = "Application dates vary; check the official page for the specific scheme";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+let incomeNeedsConfirmation = false;
 
 export function problems(s, student) {
   const list = [];
@@ -39,32 +41,122 @@ export function problems(s, student) {
   return list;
 }
 
+function validateStudentField(field, value) {
+  if (field === "course" && !COURSES.includes(value)) return {ok: false, reason: "Choose a listed course.", field};
+  if (field === "study" && !STUDY_LOCATIONS.includes(value)) return {ok: false, reason: "Choose India or Abroad.", field};
+  if (field === "gender" && !GENDERS.includes(value)) return {ok: false, reason: "Choose a listed gender.", field};
+  if (field === "year" && !YEARS.includes(value)) return {ok: false, reason: "Choose a listed year.", field};
+  if (field === "category" && !CATEGORIES.includes(value)) return {ok: false, reason: "Choose a listed category.", field};
+  if (field === "marks" && (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 100)) {
+    return {ok: false, reason: "Marks must be a number from 0 to 100.", field};
+  }
+  if (field === "income" && (typeof value !== "number" || !Number.isFinite(value) || value < 0)) {
+    return {ok: false, reason: "Family income must be a non-negative number.", field};
+  }
+  return null;
+}
+
+function missingStudentFields(student) {
+  return STUDENT_FIELDS.filter(field => student[field] === undefined
+    || student[field] === null
+    || student[field] === "");
+}
+
 function validateStudent(student) {
   if (!student || typeof student !== "object" || Array.isArray(student)) {
     return {ok: false, reason: "Please provide all seven student details."};
   }
-  const required = ["course", "study", "gender", "year", "marks", "income", "category"];
-  for (const field of required) {
-    if (student[field] === undefined || student[field] === null || student[field] === "") {
-      return {ok: false, reason: `Please provide your ${field}.`, field};
-    }
+  const missing = missingStudentFields(student);
+  if (missing.length) {
+    const field = missing[0];
+    return {ok: false, reason: `Please provide your ${field}.`, field, missing};
   }
-  if (!COURSES.includes(student.course)) return {ok: false, reason: "Choose a listed course.", field: "course"};
-  if (!STUDY_LOCATIONS.includes(student.study)) return {ok: false, reason: "Choose India or Abroad.", field: "study"};
-  if (!GENDERS.includes(student.gender)) return {ok: false, reason: "Choose a listed gender.", field: "gender"};
-  if (!YEARS.includes(student.year)) return {ok: false, reason: "Choose a listed year.", field: "year"};
-  if (!CATEGORIES.includes(student.category)) return {ok: false, reason: "Choose a listed category.", field: "category"};
-  if (typeof student.marks !== "number" || !Number.isFinite(student.marks) || student.marks < 0 || student.marks > 100) {
-    return {ok: false, reason: "Marks must be a number from 0 to 100.", field: "marks"};
-  }
-  if (typeof student.income !== "number" || !Number.isFinite(student.income) || student.income < 0) {
-    return {ok: false, reason: "Family income must be a non-negative number.", field: "income"};
+  for (const field of STUDENT_FIELDS) {
+    const invalid = validateStudentField(field, student[field]);
+    if (invalid) return invalid;
   }
   return null;
 }
 
 export const App = {
   page: {
+    readStudent() {
+      return readStudent();
+    },
+
+    fillStudentDetails(input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) {
+        return {ok: false, reason: "Provide student details as named fields."};
+      }
+      const allowed = new Set([...STUDENT_FIELDS, "income_period", "confirm_income"]);
+      const unknown = Object.keys(input).find(field => !allowed.has(field));
+      if (unknown) return {ok: false, reason: `Unknown student detail: ${unknown}.`, field: unknown};
+      if (input.confirm_income !== undefined && typeof input.confirm_income !== "boolean") {
+        return {ok: false, reason: "Income confirmation must be true or false.", field: "confirm_income"};
+      }
+      if (input.income_period !== undefined && !["monthly", "yearly"].includes(input.income_period)) {
+        return {ok: false, reason: "Income period must be monthly or yearly.", field: "income_period"};
+      }
+      if (input.income_period !== undefined && input.income === undefined) {
+        return {ok: false, reason: "Provide an income amount with its period.", field: "income"};
+      }
+      if (input.income !== undefined && input.income_period === undefined) {
+        return {ok: false, reason: "Say whether the family income is monthly or yearly.", field: "income_period"};
+      }
+      if (input.confirm_income === true && input.income_period === "monthly") {
+        return {ok: false, reason: "Show the yearly amount and ask the student to confirm it before recording confirmation.", field: "confirm_income"};
+      }
+      if (input.confirm_income === true && !incomeNeedsConfirmation) {
+        return {ok: false, reason: "There is no converted monthly income awaiting confirmation.", field: "confirm_income"};
+      }
+
+      const values = {};
+      for (const field of STUDENT_FIELDS) {
+        if (!Object.hasOwn(input, field)) continue;
+        const value = field === "income" && input.income_period === "monthly"
+          ? input.income * 12
+          : input[field];
+        const invalid = validateStudentField(field, value);
+        if (invalid) return invalid;
+        values[field] = value;
+      }
+
+      const changed = [];
+      for (const [field, value] of Object.entries(values)) {
+        const control = document.getElementById(field);
+        const nextValue = String(value);
+        if (control.value !== nextValue) changed.push(field);
+        control.value = nextValue;
+      }
+      if (changed.length) {
+        document.getElementById("results").replaceChildren();
+        const visibleField = changed[changed.length - 1];
+        if (typeof window !== "undefined") window.ScholarPathForm?.showField(visibleField);
+        document.getElementById("form-heading").scrollIntoView?.({behavior: "smooth", block: "start"});
+      }
+
+      let incomeConversion;
+      if (input.income_period === "monthly") {
+        incomeNeedsConfirmation = true;
+        incomeConversion = {
+          monthly_income: input.income,
+          annual_income: values.income,
+          confirmation_required: true,
+        };
+      } else if (Object.hasOwn(input, "income")) {
+        incomeNeedsConfirmation = false;
+      }
+      if (input.confirm_income === true) incomeNeedsConfirmation = false;
+
+      return {
+        ok: true,
+        updated: changed,
+        missing: missingStudentFields(readStudent()),
+        income_confirmation_required: incomeNeedsConfirmation,
+        ...(incomeConversion ? {income_conversion: incomeConversion} : {}),
+      };
+    },
+
     async getScholarships() {
       const response = await fetch(new URL("scholarships.json", import.meta.url));
       if (!response.ok) {
@@ -77,13 +169,25 @@ export const App = {
       return scholarships;
     },
 
-    async checkEligibility(student) {
+    async checkEligibility(student = readStudent()) {
+      if (incomeNeedsConfirmation) {
+        return {
+          ok: false,
+          reason: "Please confirm the yearly family income shown in About you before checking eligibility.",
+          field: "income",
+          income_confirmation_required: true,
+        };
+      }
+      const missing = missingStudentFields(student);
+      if (missing.length) {
+        const field = missing[0];
+        return {ok: false, reason: `Please provide your ${field}.`, field, missing};
+      }
       const invalid = validateStudent(student);
       if (invalid) return invalid;
 
       const scholarships = await App.page.getScholarships();
-      return {
-        results: scholarships.map(scholarship => {
+      const results = scholarships.map(scholarship => {
           const issues = problems(scholarship, student);
           const needsReview = issues.some(reason =>
             reason === MANUAL_REVIEW_REASON || reason === DATE_VARIANCE_REASON);
@@ -101,8 +205,20 @@ export const App = {
             status,
             reasons: issues,
           };
-        }),
+        });
+      return {
+        results,
+        counts: countEligibilityResults(results),
+        highlights: highlightEligibilityResults(results),
       };
+    },
+
+    async checkCurrentEligibility() {
+      const outcome = await App.page.checkEligibility(readStudent());
+      if (outcome.ok === false) return outcome;
+      renderScholarships(outcome.results, document.getElementById("results"));
+      document.getElementById("results-heading").scrollIntoView?.({behavior: "smooth", block: "start"});
+      return outcome;
     },
   },
 };
@@ -181,6 +297,34 @@ function resultPresentation(record, eligibilityResult) {
     return {label: "Dates vary", className: "status-listed", icon: "↔", priority: 1};
   }
   return {label: "Status not listed", className: "status-listed", icon: "?", priority: 1};
+}
+
+function countEligibilityResults(results) {
+  const counts = {may_be_eligible: 0, needs_checking: 0, closed: 0, not_a_match: 0};
+  for (const record of results) {
+    const presentation = resultPresentation(record, true);
+    if (presentation.label === "May be eligible") counts.may_be_eligible += 1;
+    else if (presentation.label === "Needs checking") counts.needs_checking += 1;
+    else if (presentation.label === "Closed") counts.closed += 1;
+    else counts.not_a_match += 1;
+  }
+  return counts;
+}
+
+function highlightEligibilityResults(results) {
+  return results
+    .map(record => ({
+      record,
+      presentation: resultPresentation(record, true),
+    }))
+    .sort((left, right) => left.presentation.priority - right.presentation.priority)
+    .slice(0, 3)
+    .map(({record, presentation}) => ({
+      name: record.scholarship.name,
+      status: presentation.label,
+      note: record.scholarship.note || "",
+      reasons: record.reasons,
+    }));
 }
 
 function renderScholarshipCard(record, eligibilityResult) {
@@ -268,17 +412,22 @@ if (typeof document !== "undefined") {
   form.addEventListener("submit", async event => {
     event.preventDefault();
     try {
-      const outcome = await App.page.checkEligibility(readStudent());
+      const outcome = await App.page.checkCurrentEligibility();
       if (outcome.ok === false) {
         results.replaceChildren();
         add(results, "p", outcome.reason);
         return;
       }
-      renderScholarships(outcome.results, results);
     } catch (error) {
       showError(error);
     }
   });
+  for (const field of STUDENT_FIELDS) {
+    const control = document.getElementById(field);
+    const clearPreviousResults = () => results.replaceChildren();
+    control.addEventListener("input", clearPreviousResults);
+    control.addEventListener("change", clearPreviousResults);
+  }
   document.getElementById("list").addEventListener("click", async () => {
     try {
       renderScholarships(await App.page.getScholarships(), results);

@@ -32,6 +32,27 @@ const {
   safeHistoryMessage,
 } = await import("../chat-history.js");
 const scholarships = JSON.parse(await readFile(new URL("../scholarships.json", import.meta.url), "utf8"));
+const completeStudent = {
+  course: "B.E.",
+  study: "India",
+  gender: "Female",
+  year: "1st year",
+  marks: 80,
+  income: 400000,
+  category: "General",
+};
+
+function fillCompleteStudent(details = completeStudent) {
+  return App.page.fillStudentDetails({...details, income_period: "yearly"});
+}
+
+function resetStudentForm() {
+  fillCompleteStudent();
+  for (const field of ELIGIBILITY_FIELDS) {
+    document.getElementById(field).value = "";
+  }
+  document.getElementById("results").replaceChildren();
+}
 
 class SiteTest {
   static scope() {
@@ -67,7 +88,7 @@ class SiteTest {
     };
   }
 
-  static async runRead(name, args, prompt) {
+  static async runAction(name, args, prompt) {
     const loaded = await SiteTest.load();
     const registry = await SiteTest.registry();
     const model = new ScriptedModel([
@@ -80,34 +101,49 @@ class SiteTest {
   }
 }
 
-test("both registered site actions are read-only and listed for the single agent", async () => {
+test("registered site actions have the expected effects and are listed for the single agent", async () => {
   const loaded = await SiteTest.load();
   const registry = await SiteTest.registry();
   const entries = registry.catalog(SiteTest.scope());
-  assert.deepEqual(entries.map(entry => entry.name).sort(), ["check_eligibility", "list_scholarships"]);
-  assert.ok(entries.every(entry => entry.effect === "read"));
+  assert.deepEqual(entries.map(entry => entry.name).sort(), [
+    "check_eligibility",
+    "fill_student_details",
+    "list_scholarships",
+  ]);
+  assert.equal(entries.find(entry => entry.name === "check_eligibility").effect, "write");
+  assert.equal(entries.find(entry => entry.name === "fill_student_details").effect, "write");
+  assert.equal(entries.find(entry => entry.name === "list_scholarships").effect, "read");
   assert.ok(entries.every(entry => entry.availability === "local-only"));
 
   const spec = loaded.network.getAgentSpec(loaded.network.findFrontMan());
   const grounding = loaded.config.commondefs.replacement_strings.grounding_rules;
-  assert.ok(grounding.includes("Never decide or calculate eligibility yourself."));
-  assert.ok(grounding.includes("Repeat each scholarship note verbatim"));
-  assert.ok(grounding.includes('A note beginning "Also requires:"'));
-  assert.ok(grounding.includes("not an eligibility decision"));
-  assert.ok(spec.instructions.includes("For general questions about studying abroad"));
-  assert.ok(spec.instructions.includes("do not ask for profile details"));
-  assert.ok(spec.instructions.includes("personal eligibility check"));
-  assert.ok(spec.instructions.includes("Status (tool value)"));
-  assert.ok(spec.instructions.includes("Documents, Last date and Official link"));
-  assert.ok(spec.instructions.includes("answer simple questions in a few sentences"));
+  assert.ok(grounding.includes("never decide yourself"));
+  assert.ok(grounding.includes("Repeat each note verbatim"));
+  assert.ok(grounding.includes('"Also requires:" means'));
+  assert.ok(grounding.includes("needs_review means manual checking, not a match"));
+  assert.ok(grounding.includes("immediately call website_fill_student_details"));
+  assert.ok(grounding.includes("check_eligibility with {}"));
+  assert.ok(grounding.includes("the live form"));
+  assert.ok(grounding.includes("four counts"));
+  assert.ok(spec.instructions.includes("For general study-abroad"));
+  assert.ok(spec.instructions.includes("Do not request the seven profile details"));
+  assert.ok(spec.instructions.includes("For eligibility"));
+  assert.ok(spec.instructions.includes("Status, Why, Documents, Last date and Official link"));
+  assert.ok(spec.instructions.includes("Answer simple questions in a few sentences"));
   const ctx = SiteTest.context(loaded, registry, new ScriptedModel([{text: "Done."}]));
   const table = await buildToolTable(ctx, spec, [], null);
   assert.deepEqual(
     [...table.toolByName.keys()].filter(name => name.startsWith("website_")).sort(),
-    ["website_check_eligibility", "website_list_scholarships"],
+    ["website_check_eligibility", "website_fill_student_details", "website_list_scholarships"],
   );
   const eligibility = entries.find(entry => entry.name === "check_eligibility");
-  assert.deepEqual(eligibility.inputSchema.required, ELIGIBILITY_FIELDS);
+  assert.equal(eligibility.effect, "write");
+  assert.deepEqual(eligibility.inputSchema.required || [], []);
+  assert.deepEqual(Object.keys(eligibility.inputSchema.properties), []);
+  const fill = entries.find(entry => entry.name === "fill_student_details");
+  assert.deepEqual(fill.inputSchema.required || [], []);
+  assert.equal(fill.inputSchema.properties.income_period.enum.join(","), "monthly,yearly");
+  assert.equal(fill.inputSchema.properties.confirm_income.type, "boolean");
   assert.match(entries.find(entry => entry.name === "list_scholarships").description, /study location/);
   assert.match(entries.find(entry => entry.name === "list_scholarships").description, /exact notes such as 'Also requires:'/);
 });
@@ -131,7 +167,7 @@ test("real scholarship records have official sources and no sample entries", asy
 
 test("listing scholarships runs through the agent and returns the unchanged records", async () => {
   const before = document.snapshot();
-  const {result, model} = await SiteTest.runRead("list_scholarships", {}, "List the scholarship details.");
+  const {result, model} = await SiteTest.runAction("list_scholarships", {}, "List the scholarship details.");
   const receipt = model.toolResults(1)[0];
   assert.equal(receipt.status, "succeeded");
   assert.deepEqual(receipt.result.scholarships, scholarships);
@@ -144,21 +180,91 @@ test("listing scholarships runs through the agent and returns the unchanged reco
   assert.deepEqual(document.snapshot(), before, "A read action changed the page.");
 });
 
-test("eligibility runs through the existing problems() rules and preserves notes", async () => {
-  const student = {
-    course: "B.E.",
-    study: "India",
-    gender: "Female",
-    year: "1st year",
-    marks: 80,
-    income: 400000,
-    category: "General",
-  };
-  const before = document.snapshot();
-  const {result, model} = await SiteTest.runRead("check_eligibility", student, "Check these student details.");
+test("filling details is a visible partial write and invalid input changes nothing", async () => {
+  fillCompleteStudent();
+  document.getElementById("results").append(document.createElement("p"));
+
+  const {result, model} = await SiteTest.runAction(
+    "fill_student_details",
+    {course: "B.Tech"},
+    "Change my course to B.Tech.",
+  );
+  const receipt = model.toolResults(1)[0];
+  assert.equal(receipt.status, "succeeded");
+  assert.deepEqual(receipt.result.updated, ["course"]);
+  assert.deepEqual(receipt.result.missing, []);
+  assert.equal(document.getElementById("course").value, "B.Tech");
+  assert.equal(document.getElementById("income").value, "400000");
+  assert.equal(document.getElementById("results").children.length, 0);
+  assert.match(result.text, /scholarship information/);
+
+  const beforeInvalid = document.snapshot();
+  const refusal = App.page.fillStudentDetails({course: "diploma", marks: 101});
+  assert.equal(refusal.ok, false);
+  assert.equal(refusal.field, "marks");
+  assert.deepEqual(document.snapshot(), beforeInvalid);
+});
+
+test("monthly income is converted and eligibility waits for explicit confirmation", async () => {
+  fillCompleteStudent();
+  const converted = App.page.fillStudentDetails({income: 25000, income_period: "monthly"});
+  assert.equal(converted.ok, true);
+  assert.equal(document.getElementById("income").value, "300000");
+  assert.deepEqual(converted.income_conversion, {
+    monthly_income: 25000,
+    annual_income: 300000,
+    confirmation_required: true,
+  });
+  assert.equal(converted.income_confirmation_required, true);
+
+  const blocked = await App.page.checkCurrentEligibility();
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.income_confirmation_required, true);
+
+  const confirmed = App.page.fillStudentDetails({confirm_income: true});
+  assert.equal(confirmed.ok, true);
+  assert.equal(confirmed.income_confirmation_required, false);
+  const checked = await App.page.checkCurrentEligibility();
+  assert.ok(checked.results.length > 0);
+  assert.deepEqual(
+    Object.values(checked.counts).reduce((total, count) => total + count, 0),
+    scholarships.length,
+  );
+});
+
+test("eligibility checks the live form, renders results, and returns counts and highlights", async () => {
+  fillCompleteStudent();
+  const scrollCalls = [];
+  document.getElementById("results-heading").scrollIntoView = options => scrollCalls.push(options);
+  const {result, model} = await SiteTest.runAction("check_eligibility", {}, "Check the current form.");
   const receipt = model.toolResults(1)[0];
   assert.equal(receipt.status, "succeeded");
   assert.ok(receipt.result.results.some(entry => entry.status === "needs_review"));
+  assert.equal(
+    Object.values(receipt.result.counts).reduce((total, count) => total + count, 0),
+    scholarships.length,
+  );
+  assert.ok(receipt.result.highlights.length <= 3);
+  assert.ok(receipt.result.highlights.some(entry => entry.note.startsWith("Also requires:")));
+  assert.match(JSON.stringify(document.snapshot()), /Scholarship results|May be eligible|Needs checking/);
+  assert.deepEqual(scrollCalls, [{behavior: "smooth", block: "start"}]);
+  assert.match(result.text, /scholarship information/);
+
+  document.getElementById("study").value = "Abroad";
+  document.getElementById("study").dispatch("change");
+  const changed = await SiteTest.runAction("check_eligibility", {}, "Check my updated form.");
+  const changedResults = changed.model.toolResults(1)[0].result.results;
+  assert.ok(changedResults.some(entry =>
+    entry.reasons.includes("Only for study in India")));
+  assert.equal(document.getElementById("study").value, "Abroad");
+});
+
+test("the eligibility decision still matches the existing problems() rules", async () => {
+  fillCompleteStudent();
+  const student = {...completeStudent};
+  const {model} = await SiteTest.runAction("check_eligibility", {}, "Check these student details.");
+  const receipt = model.toolResults(1)[0];
+  assert.equal(receipt.status, "succeeded");
   assert.deepEqual(
     receipt.result.results.map(entry => ({
       scholarship: entry.scholarship,
@@ -187,8 +293,6 @@ test("eligibility runs through the existing problems() rules and preserves notes
     }
     if (entry.mayBeEligible) assert.equal(entry.reasons.length, 0);
   }
-  assert.match(result.text, /scholarship information/);
-  assert.deepEqual(document.snapshot(), before, "An eligibility read changed the page.");
 });
 
 test("unmodeled criteria require review and an unknown deadline is not treated as a date", () => {
@@ -263,6 +367,7 @@ test("missing or invalid student facts are refused instead of guessed", async ()
 });
 
 test("the page form asks for missing values and the details button renders the source records", async () => {
+  resetStudentForm();
   const submit = document.getElementById("student-form").handlers.submit[0];
   await submit({preventDefault() {}});
   assert.equal(document.getElementById("results").children[0].textContent, "Please provide your course.");
@@ -278,6 +383,7 @@ test("the page form asks for missing values and the details button renders the s
 });
 
 test("the form uses three steps and eligibility results show accessible status groups", async () => {
+  resetStudentForm();
   assert.match(html, /Step 1 of 3/);
   assert.match(html, /Use the total for one year, not one month/);
   assert.doesNotMatch(html, /example-question-/);
@@ -342,6 +448,13 @@ test("the form uses three steps and eligibility results show accessible status g
   open.dispatch("click");
   assert.equal(assistant.hidden, false);
   assert.equal(open.hidden, true);
+  const resultScrolls = [];
+  document.getElementById("results-heading").scrollIntoView = options => resultScrolls.push(options);
+  document.getElementById("assistant-view-results").dispatch("click");
+  assert.equal(assistant.hidden, true);
+  assert.equal(open.hidden, false);
+  assert.deepEqual(resultScrolls, [{behavior: "smooth", block: "start"}]);
+  assert.equal(document.getElementById("results-heading").focused, true);
 });
 
 test("chat uses runtime settings and starts in setup until a model is configured", async () => {
@@ -405,7 +518,7 @@ test("chat history is opt-in, bounded, text-only, and excludes credentials and e
 });
 
 test("chat panel has a compact header, history consent, and accessible desktop resizing", () => {
-  const header = html.match(/<div class="assistant-header">([\s\S]*?)<\/div>\s*<div id="agent-app">/)?.[1] || "";
+  const header = html.match(/<div class="assistant-header">([\s\S]*?)<\/div>/)?.[1] || "";
   const historyPanel = html.match(/<section id="chat-history-panel"[\s\S]*?<\/section>/)?.[0] || "";
   assert.match(header, /id="assistant-heading">ScholarPath<\/h2>/);
   assert.match(header, /id="chat-history-toggle"/);

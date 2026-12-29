@@ -939,6 +939,10 @@ html.assistant-resizing {
   gap: 4px;
 }
 
+.assistant-view-results {
+  display: none;
+}
+
 .assistant-button-compact {
   display: none;
 }
@@ -1367,6 +1371,14 @@ html.assistant-resizing {
 @media (max-width: 880px) {
   .assistant {
     min-width: 0;
+  }
+
+  .assistant-view-results {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+    margin-bottom: 8px;
   }
 
   .assistant-resize {

@@ -5,7 +5,7 @@
       "name": "scholarpath",
       "front_man": "scholarpath_assistant",
       "hocon": "./scholarpath.network.json",
-      "description": "Read listed scholarships and check student details against the site's criteria, flagging records that need manual review.",
+      "description": "Fill student details in the page, check the current form against listed scholarships, and read scholarship records.",
       "tags": [
         "agentified-website",
         "scholarships"
@@ -13,6 +13,7 @@
       "sample_queries": [
         "List the scholarships, deadlines, documents and notes on this site.",
         "Check scholarships for a B.E. student studying in India, Female, 1st year, with 80 marks, ₹400000 annual family income and General category.",
+        "I study B.E. in India and my family income is ₹30000 per month.",
         "I want to study abroad after my degree. What should I prepare?",
         "Which listed scholarships include a note or warning?",
         "Which scholarships need manual eligibility review?",
@@ -73,6 +74,7 @@
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
+      "fill_student_details",
       "check_eligibility",
       "list_scholarships"
     ]

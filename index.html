@@ -108,7 +108,7 @@
     </section>
 
     <section class="results-area" aria-labelledby="results-heading">
-      <h2 id="results-heading">Scholarship results</h2>
+      <h2 id="results-heading" tabindex="-1">Scholarship results</h2>
       <p>Useful results appear first. Closed scholarships and other results are grouped below.</p>
       <div id="results" aria-live="polite" aria-relevant="additions text"></div>
     </section>
@@ -130,6 +130,7 @@
         <button id="assistant-close" class="button-secondary assistant-close" type="button" aria-label="Close assistant" title="Close assistant"><span class="assistant-button-wide">Close</span><span class="assistant-button-compact" aria-hidden="true">×</span></button>
       </div>
     </div>
+    <button id="assistant-view-results" class="assistant-view-results" type="button" aria-label="Close chat and view scholarship results">View results</button>
     <div id="agent-app">
       <div data-ns-slot="header"></div>
       <section id="assistant-setup" class="assistant-setup" aria-labelledby="setup-heading" aria-hidden="false">

@@ -16,6 +16,15 @@ const STEP_DETAILS = [
     },
   },
 ];
+const FORM_STEP_BY_FIELD = {
+  course: 0,
+  study: 0,
+  gender: 1,
+  year: 1,
+  marks: 2,
+  income: 2,
+  category: 2,
+};
 const STEP_TITLES = [
   "Your course and study place",
   "Your study details",
@@ -25,6 +34,17 @@ const STEP_TITLES = [
 export function hasSavedModelSetup(engine) {
   return Boolean(engine.publisherFundedLLM
     || (!engine.mockLLM && engine.byokKey && engine.byokKey !== "demo"));
+}
+
+function showField(field) {
+  const step = FORM_STEP_BY_FIELD[field];
+  if (step === undefined) return false;
+  showStep(step, false);
+  return true;
+}
+
+if (typeof window !== "undefined") {
+  window.ScholarPathForm = {showField};
 }
 
 if (typeof document !== "undefined") {
@@ -86,6 +106,7 @@ if (typeof document !== "undefined") {
   const assistant = document.getElementById("assistant");
   const openButton = document.getElementById("assistant-open");
   const closeButton = document.getElementById("assistant-close");
+  const viewResultsButton = document.getElementById("assistant-view-results");
   const historyButton = document.getElementById("chat-history-toggle");
   const newChatButton = document.getElementById("chat-history-new");
   const settingsButton = document.getElementById("assistant-settings");
@@ -168,6 +189,12 @@ if (typeof document !== "undefined") {
 
   openButton.addEventListener("click", () => setChatOpen(true, true));
   closeButton.addEventListener("click", () => setChatOpen(false, true));
+  viewResultsButton.addEventListener("click", () => {
+    setChatOpen(false, false);
+    const resultsHeading = document.getElementById("results-heading");
+    resultsHeading.scrollIntoView?.({behavior: "smooth", block: "start"});
+    resultsHeading.focus({preventScroll: true});
+  });
   settingsButton.addEventListener("click", showSettings);
   backToChatButton.addEventListener("click", () => setView("chat", true));
 
