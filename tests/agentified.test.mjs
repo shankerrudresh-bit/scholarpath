@@ -12,8 +12,11 @@ const NETWORK_NAME = "scholarpath";
 const BASE = "http://localhost:8080";
 const ELIGIBILITY_FIELDS = ["course", "study", "gender", "year", "marks", "income", "category"];
 const MANUAL_REVIEW_REASON = "Additional eligibility criteria need manual checking; see the scholarship note.";
+const DOCUMENTS_GUIDE_URL = "https://tourmaline-flan-9bdc7e.netlify.app/documents_guide";
+const DOCUMENTS_GUIDE_REQUEST = "General document tips only: keep scans, check names and expiry dates, confirm on official pages. No personal or scholarship details.";
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const assistantCss = await readFile(new URL("../assistant.css", import.meta.url), "utf8");
+const siteJs = await readFile(new URL("../site.js", import.meta.url), "utf8");
 globalThis.document = StubDocument.fromHtml(html, `${BASE}/`);
 globalThis.fetch = async () => ({
   ok: true,
@@ -23,6 +26,8 @@ globalThis.fetch = async () => ({
 
 const {registerActions} = await import("../site-actions.js");
 const {App, problems} = await import("../scholarship-page.js");
+const {DOCUMENTS_GUIDE_REQUEST: SAFE_PEER_REQUEST, isAllowedPeerRequest} = await import("../peer-consent.js");
+assert.equal(SAFE_PEER_REQUEST, DOCUMENTS_GUIDE_REQUEST);
 const {hasSavedModelSetup} = await import("../page-ui.js");
 const {clampPanelWidth, DEFAULT_PANEL_WIDTH, MIN_PANEL_WIDTH, PANEL_WIDTH_STORAGE_KEY} = await import("../assistant-layout.js");
 const {
@@ -101,7 +106,7 @@ class SiteTest {
   }
 }
 
-test("registered site actions have the expected effects and are listed for the single agent", async () => {
+test("document planner delegates preparation questions using only the scholarship read action", async () => {
   const loaded = await SiteTest.load();
   const registry = await SiteTest.registry();
   const entries = registry.catalog(SiteTest.scope());
@@ -115,26 +120,77 @@ test("registered site actions have the expected effects and are listed for the s
   assert.equal(entries.find(entry => entry.name === "list_scholarships").effect, "read");
   assert.ok(entries.every(entry => entry.availability === "local-only"));
 
-  const spec = loaded.network.getAgentSpec(loaded.network.findFrontMan());
+  const front = loaded.network.getAgentSpec(loaded.network.findFrontMan());
+  const planner = loaded.network.getAgentSpec("document_planner");
   const grounding = loaded.config.commondefs.replacement_strings.grounding_rules;
   assert.ok(grounding.includes("never decide yourself"));
-  assert.ok(grounding.includes("Repeat each note verbatim"));
+  assert.ok(grounding.includes("Repeat notes verbatim"));
   assert.ok(grounding.includes('"Also requires:" means'));
   assert.ok(grounding.includes("needs_review means manual checking, not a match"));
-  assert.ok(grounding.includes("immediately call website_fill_student_details"));
+  assert.ok(grounding.includes("immediately fill only fields stated in the latest message"));
   assert.ok(grounding.includes("check_eligibility with {}"));
   assert.ok(grounding.includes("the live form"));
   assert.ok(grounding.includes("four counts"));
-  assert.ok(spec.instructions.includes("For general study-abroad"));
-  assert.ok(spec.instructions.includes("Do not request the seven profile details"));
-  assert.ok(spec.instructions.includes("For eligibility"));
-  assert.ok(spec.instructions.includes("Status, Why, Documents, Last date and Official link"));
-  assert.ok(spec.instructions.includes("Answer simple questions in a few sentences"));
-  const ctx = SiteTest.context(loaded, registry, new ScriptedModel([{text: "Done."}]));
-  const table = await buildToolTable(ctx, spec, [], null);
+  assert.ok(grounding.includes("use document_planner"));
+  assert.ok(front.instructions.includes("to document_planner"));
+  assert.ok(front.instructions.toLowerCase().includes("it cannot see this chat."));
+  assert.ok(front.instructions.includes("call documents_guide"));
+  assert.ok(front.instructions.includes("only after the consent card is approved"));
+  assert.ok(front.instructions.includes("also read website_list_scholarships for its page link"));
+  assert.ok(planner.instructions.includes("Call website_list_scholarships"));
+  assert.ok(planner.instructions.includes("do not guess, decide eligibility"));
+  assert.deepEqual(planner.tools, ["website_list_scholarships"]);
+  assert.deepEqual(loaded.manifest.allowed_peers, ["https://tourmaline-flan-9bdc7e.netlify.app"]);
+  assert.equal(loaded.config.link_labels[DOCUMENTS_GUIDE_URL], "Documents Guide");
+  const peerRules = loaded.config.commondefs.replacement_strings.partner_rules;
+  const docsRules = loaded.config.commondefs.replacement_strings.documents_guide_rules;
+  const fixedRequest = docsRules.match(/Send exactly: "([^"]+)"/)?.[1];
+  assert.equal(fixedRequest, DOCUMENTS_GUIDE_REQUEST);
+  assert.ok(fixedRequest.length < 140);
+  assert.ok(docsRules.toLowerCase().includes("never forward the visitor's message or send income, category, gender, marks, api keys"));
+  for (const privateFact of ["income", "category", "gender", "marks", "api key"]) {
+    assert.ok(!fixedRequest.toLowerCase().includes(privateFact));
+  }
+  assert.ok(docsRules.includes("If declined or unavailable, continue with ScholarPath data"));
+  assert.ok(peerRules.includes("the first 140 characters of your request"));
+  assert.ok(siteJs.includes("booted.engine.onConsent = AssistantMount.consent"));
+  assert.ok(siteJs.includes("isAllowedPeerRequest(info)"));
+  assert.equal(isAllowedPeerRequest({
+    peerOrigin: "tourmaline-flan-9bdc7e.netlify.app",
+    peerLabel: "Documents Guide",
+    requestText: DOCUMENTS_GUIDE_REQUEST,
+  }), true);
+  for (const privateFact of ["income ₹500000", "category OBC", "gender female", "marks 80", "API key secret"]) {
+    assert.equal(isAllowedPeerRequest({
+      peerOrigin: "tourmaline-flan-9bdc7e.netlify.app",
+      peerLabel: "Documents Guide",
+      requestText: `${DOCUMENTS_GUIDE_REQUEST} ${privateFact}`,
+    }), false);
+  }
+  assert.equal(isAllowedPeerRequest({
+    peerOrigin: "tourmaline-flan-9bdc7e.netlify.app",
+    peerLabel: "Documents Guide",
+    requestText: "A different request.",
+  }), false);
   assert.deepEqual(
-    [...table.toolByName.keys()].filter(name => name.startsWith("website_")).sort(),
+    loaded.config.tools.filter(tool => tool.function).map(agent => agent.name).sort(),
+    ["document_planner", "scholarpath_assistant"],
+  );
+  const ctx = SiteTest.context(loaded, registry, new ScriptedModel([{text: "Done."}]));
+  const frontTable = await buildToolTable(ctx, front, [], null);
+  const plannerTable = await buildToolTable(ctx, planner, [], null);
+  assert.deepEqual(
+    [...frontTable.toolByName.keys()].filter(name => name.startsWith("website_")).sort(),
     ["website_check_eligibility", "website_fill_student_details", "website_list_scholarships"],
+  );
+  assert.ok(frontTable.toolByName.has("document_planner"));
+  const peerTool = frontTable.toolByName.get("documents_guide");
+  assert.equal(peerTool.kind, "remote");
+  assert.equal(peerTool.url, DOCUMENTS_GUIDE_URL);
+  assert.equal(peerTool.label, "Documents Guide");
+  assert.deepEqual(
+    [...plannerTable.toolByName.keys()].filter(name => name.startsWith("website_")),
+    ["website_list_scholarships"],
   );
   const eligibility = entries.find(entry => entry.name === "check_eligibility");
   assert.equal(eligibility.effect, "write");
@@ -171,6 +227,7 @@ test("listing scholarships runs through the agent and returns the unchanged reco
   const receipt = model.toolResults(1)[0];
   assert.equal(receipt.status, "succeeded");
   assert.deepEqual(receipt.result.scholarships, scholarships);
+  assert.equal(receipt.result.document_guide_url, "https://tourmaline-flan-9bdc7e.netlify.app/");
   const abroad = receipt.result.scholarships.filter(scholarship => scholarship.study === "Abroad");
   assert.equal(abroad.length, 3);
   assert.ok(abroad.every(scholarship => scholarship.note.startsWith("Also requires:")));

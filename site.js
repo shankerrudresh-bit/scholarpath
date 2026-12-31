@@ -1,6 +1,8 @@
 // Mounts the assistant inside the existing page. Load it with:
 //   <script type="module" src="site.js"></script>
 // The page needs the assistant mount markup in index.html.
+import {isAllowedPeerRequest} from "./peer-consent.js";
+
 /**
  * Boots the browser runtime in the page's assistant section.
  *
@@ -134,6 +136,10 @@ export class AssistantMount {
    *   declines the call when this returns anything else.
    */
   static async consent(info) {
+    if (!isAllowedPeerRequest(info)) {
+      console.warn("Refused a Documents Guide request that was not the fixed general-tips request.");
+      return "decline";
+    }
     // defaultConsent() adds the card at once. The card has no role, and the stylesheet
     // hides the status line while it waits, so name the card and focus its title.
     const answer = AssistantMount.defaultConsent(info);

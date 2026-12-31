@@ -5,7 +5,7 @@
       "name": "scholarpath",
       "front_man": "scholarpath_assistant",
       "hocon": "./scholarpath.network.json",
-      "description": "Fill student details in the page, check the current form against listed scholarships, and read scholarship records.",
+      "description": "Review scholarships, check student details, and get general document organization tips.",
       "tags": [
         "agentified-website",
         "scholarships"
@@ -15,6 +15,7 @@
         "Check scholarships for a B.E. student studying in India, Female, 1st year, with 80 marks, ₹400000 annual family income and General category.",
         "I study B.E. in India and my family income is ₹30000 per month.",
         "I want to study abroad after my degree. What should I prepare?",
+        "Can you give me general tips for organizing my application documents?",
         "Which listed scholarships include a note or warning?",
         "Which scholarships need manual eligibility review?",
         "What details do you need from me to check scholarships?",
@@ -27,11 +28,13 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": [
+    "https://tourmaline-flan-9bdc7e.netlify.app"
+  ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "No partner sites; page-local read actions only."
+    "note": "The Documents Guide network may be contacted only after the visitor approves."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

@@ -77,13 +77,16 @@ export function registerActions(actions) {
 
   actions.register({
     name: "list_scholarships",
-    description: "List the full scholarship records, including study location, criteria, dates/status, documents when listed, award type or summary, source links, and exact notes such as 'Also requires:'. Call before answering general questions about studying abroad or preparing scholarship documents; use records with study='Abroad' for abroad questions. Missing fields are not confirmed. Read only; it does not verify eligibility or apply for an award.",
+    description: "List the full scholarship records, including study location, criteria, dates/status, documents when listed, award type or summary, source links, and exact notes such as 'Also requires:'. Also returns the Documents Guide page link. Call before answering general questions about studying abroad or preparing scholarship documents; use records with study='Abroad' for abroad questions. Missing fields are not confirmed. Read only; it does not verify eligibility or apply for an award.",
     effect: "read",
     inputSchema: {
       type: "object",
       properties: {},
       additionalProperties: false,
     },
-    execute: async () => ({scholarships: await App.page.getScholarships()}),
+    execute: async () => ({
+      scholarships: await App.page.getScholarships(),
+      document_guide_url: "https://tourmaline-flan-9bdc7e.netlify.app/",
+    }),
   });
 }
